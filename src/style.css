@@ -213,3 +213,27 @@ button:focus-visible {
   font-size: 0.95rem;
   color: #5275d9;
 }
+
+#save-trip {
+  display: block;
+  width: 100%;
+  margin-top: 12px;
+  padding: 12px 20px;
+  background-color: #5275d9;
+  color: #ffffff;
+  border: none;
+  border-radius: 6px;
+  font-size: 1rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#save-trip:hover {
+  background-color: #243b75;
+}
+
+@media (max-width: 600px) {
+  #load-trip+#delete-trip {
+    margin-top: 10px;
+  }
+}
