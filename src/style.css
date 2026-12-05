@@ -133,6 +133,7 @@ button:focus-visible {
     padding: 16px;
   }
 }
+
 /* Budget calculation results */
 
 .budget-actions {
@@ -167,4 +168,48 @@ button:focus-visible {
   .budget-results {
     padding: 16px;
   }
+}
+
+.weather-card {
+  background-color: #ffffff;
+  border-radius: 12px;
+  padding: 24px;
+  margin: 16px 0;
+}
+
+.weather-card h2 {
+  color: #243b75;
+  margin-top: 0;
+}
+
+#weather-info {
+  margin-top: 12px;
+  font-weight: 500;
+}
+
+.weather-details {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.weather-details p {
+  margin: 0;
+}
+
+.weather-details p:first-child {
+  font-size: 2rem;
+  font-weight: 700;
+  color: #243b75;
+}
+
+.weather-details p:nth-child(2) {
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.weather-details p:last-child {
+  font-size: 0.95rem;
+  color: #5275d9;
 }

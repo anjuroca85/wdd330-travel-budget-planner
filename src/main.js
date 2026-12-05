@@ -1,13 +1,16 @@
 import "./style.css";
 import { destinations } from "./destinations.mjs";
-
 import {
   calculateTotalExpenses,
   calculateCostPerTraveler,
   calculateDailyAverage,
 } from "./BudgetCalculator.mjs";
-
 import { getExchangeRate } from "./CurrencyService.mjs";
+import {
+  getCurrentWeather,
+  getWeatherDescription,
+  getWeatherIcon,
+} from "./WeatherService.mjs";
 
 function formatMoney(amount, currency) {
   const formattedAmount = amount.toLocaleString("en-US", {
@@ -128,6 +131,17 @@ document.querySelector("#app").innerHTML = `
 
 </section>
 
+
+<section class="card weather-card">
+  <h2>Destination Weather</h2>
+  <p>Current weather conditions for your selected destination.</p>
+
+  <div id="weather-info">
+    <p>Select a destination to see the weather.</p>
+  </div>
+</section>
+
+
 <section class="estimated-expenses">
   <h2>Estimated Expenses</h2>
   <p>
@@ -214,6 +228,51 @@ document.querySelector("#app").innerHTML = `
 `;
 
 const destinationSelect = document.querySelector("#destination");
+
+async function updateDestinationWeather() {
+  const weatherInfo = document.querySelector("#weather-info");
+  const selectedDestination = destinations.find(
+    (destination) => destination.id === destinationSelect.value,
+  );
+
+  if (!selectedDestination) {
+    weatherInfo.textContent = "Select a destination to see the weather.";
+    return;
+  }
+
+  weatherInfo.textContent = "Loading weather...";
+
+  try {
+    const weather = await getCurrentWeather(
+      selectedDestination.latitude,
+      selectedDestination.longitude,
+    );
+
+    const weatherDescription = getWeatherDescription(weather.weather_code);
+    const weatherIcon = getWeatherIcon(weather.weather_code);
+
+    weatherInfo.replaceChildren();
+
+    const weatherDetails = document.createElement("div");
+    weatherDetails.className = "weather-details";
+
+    const temperature = document.createElement("p");
+    temperature.textContent = `${weatherIcon} ${weather.temperature_2m} °C`;
+
+    const conditions = document.createElement("p");
+    conditions.textContent = `Conditions: ${weatherDescription}`;
+
+    const wind = document.createElement("p");
+    wind.textContent = `🌬️ Wind: ${weather.wind_speed_10m} km/h`;
+
+    weatherDetails.append(temperature, conditions, wind);
+    weatherInfo.append(weatherDetails);
+  } catch (error) {
+    console.error("Weather API error:", error);
+    weatherInfo.textContent = "Weather information is currently unavailable.";
+  }
+}
+
 const currencyDisplay = document.querySelector("#destination-currency");
 
 destinationSelect.addEventListener("change", () => {
@@ -224,6 +283,7 @@ destinationSelect.addEventListener("change", () => {
   currencyDisplay.textContent = selectedCity
     ? selectedCity.currency
     : "Not selected";
+  updateDestinationWeather();
 });
 
 const departureInput = document.querySelector("#departure-date");
