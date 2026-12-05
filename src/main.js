@@ -7,6 +7,33 @@ import {
   calculateDailyAverage,
 } from "./BudgetCalculator.mjs";
 
+import { getExchangeRate } from "./CurrencyService.mjs";
+
+function formatMoney(amount, currency) {
+  const formattedAmount = amount.toLocaleString("en-US", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+
+  return `${formattedAmount} ${currency}`;
+}
+
+function parseMoney(value) {
+  const cleanedValue = value.trim().replaceAll(",", "");
+
+  if (cleanedValue === "") {
+    return 0;
+  }
+
+  if (!/^\d+(\.\d{1,2})?$/.test(cleanedValue)) {
+    return NaN;
+  }
+
+  const amount = Number(cleanedValue);
+
+  return Number.isFinite(amount) ? amount : NaN;
+}
+
 const destinationOptions = destinations
   .map(
     (city) => `
@@ -40,6 +67,19 @@ document.querySelector("#app").innerHTML = `
     <option value="">Select a destination</option>
     ${destinationOptions}
   </select>
+
+<div class="form-field">
+  <label for="home-currency">Home Currency</label>
+  <select id="home-currency" name="home-currency">
+    <option value="NOK">NOK — Norwegian Krone</option>
+    <option value="EUR">EUR — Euro</option>
+    <option value="USD">USD — US Dollar</option>
+    <option value="GBP">GBP — British Pound</option>
+    <option value="COP">COP — Colombian Peso</option>
+    <option value="JPY">JPY — Japanese Yen</option>
+  </select>
+</div>
+
 
 <p>
   Destination currency:
@@ -99,10 +139,9 @@ document.querySelector("#app").innerHTML = `
     <div class="form-field">
       <label for="accommodation">Accommodation</label>
       <input
-        type="number"
+        type="text"
         id="accommodation"
-        min="0"
-        step="0.01"
+        inputmode="decimal"
         placeholder="0.00"
       />
     </div>
@@ -110,10 +149,9 @@ document.querySelector("#app").innerHTML = `
     <div class="form-field">
       <label for="transportation">Transportation</label>
       <input
-        type="number"
+        type="text"
         id="transportation"
-        min="0"
-        step="0.01"
+        inputmode="decimal"
         placeholder="0.00"
       />
     </div>
@@ -121,10 +159,9 @@ document.querySelector("#app").innerHTML = `
     <div class="form-field">
       <label for="food">Food</label>
       <input
-        type="number"
+        type="text"
         id="food"
-        min="0"
-        step="0.01"
+        inputmode="decimal"
         placeholder="0.00"
       />
     </div>
@@ -132,10 +169,9 @@ document.querySelector("#app").innerHTML = `
     <div class="form-field">
       <label for="activities">Activities</label>
       <input
-        type="number"
+        type="text"
         id="activities"
-        min="0"
-        step="0.01"
+        inputmode="decimal"
         placeholder="0.00"
       />
     </div>
@@ -156,6 +192,12 @@ document.querySelector("#app").innerHTML = `
     Total Expenses:
     <strong id="total-expenses"></strong>
   </p>
+
+<p>
+  Total in Home Currency:
+  <strong id="converted-total"></strong>
+</p>
+
 
   <p>
     Cost per Traveler:
@@ -220,7 +262,7 @@ returnInput.addEventListener("change", updateTripDuration);
 const calculateButton = document.querySelector("#calculate-budget");
 const budgetResults = document.querySelector("#budget-results");
 
-calculateButton.addEventListener("click", () => {
+calculateButton.addEventListener("click", async () => {
   const selectedCity = destinations.find(
     (city) => city.id === destinationSelect.value,
   );
@@ -249,7 +291,7 @@ calculateButton.addEventListener("click", () => {
 
   for (const id of expenseIds) {
     const input = document.querySelector(`#${id}`);
-    const amount = input.value.trim() === "" ? 0 : Number(input.value);
+    const amount = parseMoney(input.value);
 
     if (!Number.isFinite(amount) || amount < 0 || !input.validity.valid) {
       alert(`Please enter a valid amount for ${id}.`);
@@ -265,14 +307,51 @@ calculateButton.addEventListener("click", () => {
 
   const currency = selectedCity.currency;
 
-  document.querySelector("#total-expenses").textContent =
-    `${total.toFixed(2)} ${currency}`;
+  document.querySelector("#total-expenses").textContent = formatMoney(
+    total,
+    currency,
+  );
 
-  document.querySelector("#cost-per-traveler").textContent =
-    `${perTraveler.toFixed(2)} ${currency}`;
+  document.querySelector("#cost-per-traveler").textContent = formatMoney(
+    perTraveler,
+    currency,
+  );
 
-  document.querySelector("#daily-average").textContent =
-    `${dailyAverage.toFixed(2)} ${currency}`;
+  document.querySelector("#daily-average").textContent = formatMoney(
+    dailyAverage,
+    currency,
+  );
+
+  const homeCurrency = document.querySelector("#home-currency").value;
+  const convertedDisplay = document.querySelector("#converted-total");
+
+  convertedDisplay.textContent = "Loading exchange rate...";
+
+  try {
+    const rate = await getExchangeRate(currency, homeCurrency);
+    const convertedTotal = total * rate;
+
+    convertedDisplay.textContent = formatMoney(convertedTotal, homeCurrency);
+  } catch (error) {
+    console.error("Currency conversion error:", error);
+
+    convertedDisplay.textContent =
+      "Exchange rate unavailable. Please try again later.";
+  }
 
   budgetResults.hidden = false;
+});
+
+const expenseInputs = document.querySelectorAll(".expense-inputs input");
+
+expenseInputs.forEach((input) => {
+  input.addEventListener("blur", () => {
+    const amount = parseMoney(input.value);
+    if (Number.isFinite(amount)) {
+      input.value = amount.toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+    }
+  });
 });
