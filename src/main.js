@@ -11,6 +11,7 @@ import {
   getWeatherDescription,
   getWeatherIcon,
 } from "./WeatherService.mjs";
+import { saveTrip, loadTrip, deleteTrip } from "./TripStorage.mjs";
 
 function formatMoney(amount, currency) {
   const formattedAmount = amount.toLocaleString("en-US", {
@@ -58,6 +59,11 @@ document.querySelector("#app").innerHTML = `
       <button type="button" id="load-trip">
         Load Saved Trip
       </button>
+
+      <button id="delete-trip" type="button">
+        Delete Saved Trip
+      </button>
+
     </section>
 
     
@@ -197,6 +203,12 @@ document.querySelector("#app").innerHTML = `
   <button type="button" id="calculate-budget">
     Calculate Budget
   </button>
+
+<button id="save-trip" type="button">
+  Save Trip
+</button>
+
+
 </section>
 
 <section class="budget-results" id="budget-results" hidden>
@@ -414,4 +426,117 @@ expenseInputs.forEach((input) => {
       });
     }
   });
+});
+
+document.querySelector("#save-trip").addEventListener("click", () => {
+  const trip = {
+    destination: destinationSelect.value,
+    homeCurrency: document.querySelector("#home-currency").value,
+    departureDate: document.querySelector("#departure-date").value,
+    returnDate: document.querySelector("#return-date").value,
+    travelers: Number(document.querySelector("#travelers").value),
+    expenses: {
+      accommodation: parseMoney(document.querySelector("#accommodation").value),
+      transportation: parseMoney(
+        document.querySelector("#transportation").value,
+      ),
+      food: parseMoney(document.querySelector("#food").value),
+      activities: parseMoney(document.querySelector("#activities").value),
+    },
+  };
+
+  if (!trip.destination) {
+    alert("Please select a destination.");
+    return;
+  }
+
+  if (!trip.homeCurrency) {
+    alert("Please select your home currency.");
+    return;
+  }
+
+  if (!trip.departureDate) {
+    alert("Please select a departure date.");
+    return;
+  }
+
+  if (!trip.returnDate) {
+    alert("Please select a return date.");
+    return;
+  }
+
+  if (trip.returnDate <= trip.departureDate) {
+    alert("Return date must be after departure date.");
+    return;
+  }
+
+  if (!Number.isInteger(trip.travelers) || trip.travelers < 1) {
+    alert("Please enter a valid number of travelers (at least 1).");
+    return;
+  }
+
+  const expenseLabels = {
+    accommodation: "Accommodation",
+    transportation: "Transportation",
+    food: "Food",
+    activities: "Activities",
+  };
+
+  for (const [category, amount] of Object.entries(trip.expenses)) {
+    if (!Number.isFinite(amount) || amount < 0) {
+      alert(`Please enter a valid amount for ${expenseLabels[category]}.`);
+      return;
+    }
+  }
+
+  saveTrip(trip);
+  alert("Trip saved successfully!");
+});
+
+document.querySelector("#load-trip").addEventListener("click", () => {
+  const trip = loadTrip();
+
+  if (!trip) {
+    alert("No saved trip found.");
+    return;
+  }
+
+  destinationSelect.value = trip.destination;
+  destinationSelect.dispatchEvent(new Event("change"));
+
+  document.querySelector("#home-currency").value = trip.homeCurrency;
+  document.querySelector("#departure-date").value = trip.departureDate;
+  document.querySelector("#return-date").value = trip.returnDate;
+  document.querySelector("#travelers").value = trip.travelers;
+
+  for (const [category, amount] of Object.entries(trip.expenses)) {
+    const input = document.querySelector(`#${category}`);
+
+    if (input) {
+      input.value = amount.toLocaleString("en-US", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      });
+    }
+  }
+
+  alert("Saved trip loaded successfully!");
+});
+
+document.querySelector("#delete-trip").addEventListener("click", () => {
+  const trip = loadTrip();
+
+  if (!trip) {
+    alert("There is no saved trip to delete.");
+    return;
+  }
+
+  const confirmed = confirm("Are you sure you want to delete your saved trip?");
+
+  if (!confirmed) {
+    return;
+  }
+
+  deleteTrip();
+  alert("Saved trip deleted successfully!");
 });
